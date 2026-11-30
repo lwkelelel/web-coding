@@ -1,5 +1,5 @@
 <script setup>
-defineProps({ page: { type: String, required: true }, checkout: { type: String, required: true } });
+defineProps({ page: { type: String, required: true }, checkout: { type: String, required: true }, totals: { type: Object, default: null } });
 const links = [
   ['index.html', 'Главная'], ['catalog.html', 'Каталог курсов'],
   ['detail.html', 'О курсе'], ['collection.html', 'Моё расписание'],
@@ -21,6 +21,11 @@ const links = [
       </nav>
       <a class="site-header__profile" :href="checkout">Записаться</a>
     </div>
+      <p v-if="totals" class="site-header__totals" id="header-favorite-totals" aria-live="polite">
+      <span>Избранное <strong>{{ totals.count }}</strong></span>
+      <span>{{ totals.price.toLocaleString('ru-RU') }} ₽</span>
+      <span>{{ totals.hours }} ч.</span>
+    </p>
   </header>
 </template>
 <style lang="scss" scoped>
@@ -49,4 +54,6 @@ const links = [
 }
 
 
+.site-header__totals { display:flex; flex-wrap:wrap; justify-content:center; gap:.45rem; padding:0 .75rem .6rem; color:white; font-size:.86rem; }
+.site-header__totals span { padding:.2rem .6rem; border-radius:2rem; background:#383d73; }
 </style>
