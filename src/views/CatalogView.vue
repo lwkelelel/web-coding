@@ -1,16 +1,18 @@
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { storeToRefs } from 'pinia';
+import { useCatalogStore } from '../stores/catalog.js';
+import { useScheduleStore } from '../stores/collection.js';
 import ItemList from '../components/ItemList.vue';
 import PageSection from '../components/PageSection.vue';
 import FilterBar from '../components/FilterBar.vue';
-import { getCourses } from '../api.js';
-import { readList } from '../storage.js';
-
-const props = defineProps({ items: { type: Array, required: true } });
-const emit = defineEmits(['update-totals']);
-const items = ref(props.items);
-const favorites = ref([]);
-const status = ref('');
+const router = useRouter();
+const catalog = useCatalogStore();
+const schedule = useScheduleStore();
+const { items, isLoading, error } = storeToRefs(catalog);
+const { favorites, selectedCourses: selectedItems, count: totalCount, totalHours, totalPrice, storageError } = storeToRefs(schedule);
+const status = computed(() => isLoading.value ? 'Загружаем каталог…' : storageError.value || error.value);
 const collectionOpen = ref(false);
 const initialFilters = { query: '', level: '', sort: '', certificate: false };
 const filters = reactive({ ...initialFilters });
@@ -28,32 +30,12 @@ const filteredAndSortedItems = computed(() => {
   return [...matching].sort((a, b) => (a[field] - b[field]) * (direction === 'desc' ? -1 : 1));
 });
 
-const selectedItems = computed(() => items.value.filter(item => favorites.value.includes(String(item.id))));
-const totalPrice = computed(() => selectedItems.value.reduce((sum, item) => sum + item.price, 0));
-const totalHours = computed(() => selectedItems.value.reduce((sum, item) => sum + item.hours, 0));
-const totalCount = computed(() => selectedItems.value.length);
-
-onMounted(async () => {
-  favorites.value = readList('eduPlatform.favorites').map(String);
-  try {
-    const seed = new Map(props.items.map(item => [String(item.id), item.hasCertificate]));
-    items.value = (await getCourses()).map(item => ({
-      ...item, hasCertificate: item.hasCertificate ?? seed.get(String(item.id)) ?? false
-    }));
-  } catch { status.value = 'Сервер недоступен. Показан исходный каталог.'; }
-});
-watch(favorites, value => {
-  try { localStorage.setItem('eduPlatform.favorites', JSON.stringify(value)); }
-  catch { status.value = 'Не удалось сохранить избранное.'; }
-});
-watch([totalCount, totalPrice, totalHours], ([count, price, hours]) => emit('update-totals', { count, price, hours }), { immediate: true });
-
+onMounted(() => catalog.load());
 function resetFilters() { Object.assign(filters, initialFilters); }
-function toggleFavorite(id) {
-  favorites.value = favorites.value.includes(id) ? favorites.value.filter(value => value !== id) : [...favorites.value, id];
-}
+function toggleFavorite(id) { schedule.toggleFavorite(id); }
 function enrollCourse(id) {
-  location.assign('checkout.html?course=' + encodeURIComponent(id));
+  schedule.selectCourse(id);
+  router.push({ name: 'checkout', query: { course: id } });
 }
 </script>
 <template>
@@ -154,10 +136,10 @@ function enrollCourse(id) {
                 Оставьте заявку на выбранный курс.
             </p>
 
-            <a class="sidebar__button button button_secondary"
-               href="checkout.html">
+            <RouterLink class="sidebar__button button button_secondary"
+               to="/checkout">
                 Записаться на курс
-            </a>
+            </RouterLink>
 
         </section>
 

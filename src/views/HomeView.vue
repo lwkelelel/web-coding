@@ -1,5 +1,15 @@
+<script setup>
+import { onMounted, computed } from 'vue';
+import { useRoute } from 'vue-router';
+import { useCatalogStore } from '../stores/catalog.js';
+const route = useRoute();
+const catalog = useCatalogStore();
+const popular = computed(() => catalog.items.slice(0, 3));
+onMounted(() => catalog.load());
+</script>
 <template>
 <main class="page__main content">
+<p v-if="route.query.enrolled === '1'" class="content__section section" role="status">Заявка сохранена. <RouterLink to="/collection">Открыть расписание</RouterLink></p>
 
         <section class="content__section section section_hero">
             <h1 class="content__title">
@@ -20,10 +30,10 @@
                 подстраивается под вас.
             </p>
 
-            <a class="section__button button button_primary"
-               href="catalog.html">
+            <RouterLink class="section__button button button_primary"
+               to="/catalog">
                 Выбрать курс
-            </a>
+            </RouterLink>
         </section>
 
         <!-- Преимущества -->
@@ -71,7 +81,10 @@
             </div>
         </section>
 
-    </main>
+    <section class="content__section section">
+<h2 class="content__subtitle">Популярные курсы</h2>
+<ul><li v-for="course in popular" :key="course.id"><RouterLink :to="{ name: 'detail', params: { id: course.id } }">{{ course.title }}</RouterLink></li></ul>
+</section></main>
 
     <!-- Боковая панель -->
     <aside class="page__sidebar sidebar"
@@ -94,10 +107,10 @@
                 Количество мест ограничено.
             </p>
 
-            <a class="sidebar__button button button_secondary"
-               href="checkout.html">
+            <RouterLink class="sidebar__button button button_secondary"
+               to="/checkout">
                 Записаться
-            </a>
+            </RouterLink>
         </section>
 
         <section class="sidebar__section">

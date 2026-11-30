@@ -28,7 +28,7 @@ defineEmits(['toggle-favorite', 'enroll-course']);
       <p class="course-card__price">Стоимость: {{ price.toLocaleString('ru-RU') }} ₽</p>
       <p v-if="hasCertificate" class="course-card__description course-card__certificate">Сертификат по окончании</p>
       <div class="course-card__actions">
-      <a class="course-card__button button course-card__details" :href="'detail.html?course=' + encodeURIComponent(id)">Подробнее о курсе</a>
+      <RouterLink class="course-card__button button course-card__details" :to="{ name: 'detail', params: { id } }">Подробнее о курсе</RouterLink>
       <button type="button" class="course-card__button button button_primary" @click="$emit('enroll-course', id)">Записаться</button>
       <button type="button" class="course-card__button button course-card__favorite"
               :aria-pressed="favorite" @click="$emit('toggle-favorite', id)">

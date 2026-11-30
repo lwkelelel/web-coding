@@ -1,13 +1,20 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue';
-import { createEnrollment, getCourses } from '../api.js';
+import { storeToRefs } from 'pinia';
+import { useRoute, useRouter } from 'vue-router';
+import { useCatalogStore } from '../stores/catalog.js';
+import { useScheduleStore } from '../stores/collection.js';
+const route = useRoute();
+const router = useRouter();
+const catalog = useCatalogStore();
+const schedule = useScheduleStore();
 
-const courses = ref([]);
+const { items: courses } = storeToRefs(catalog);
 const busy = ref(false);
 const saved = ref(false);
 const attempted = ref(false);
 const status = ref('Загружаем список курсов…');
-const requested = new URLSearchParams(location.search).get('course') || '';
+const requested = typeof route.query.course === 'string' ? route.query.course : schedule.selectedCourseId;
 const initialFields = { courseId: '', fullname: '', email: '', phone: '', level: 'beginner',
   schedule: '', start_date: '', weeks: 8, comment: '', agree: false };
 const fields = reactive({ ...initialFields });
@@ -26,11 +33,9 @@ const errors = computed(() => ({
 const visibleErrors = computed(() => Object.values(errors.value).filter(Boolean));
 
 onMounted(async () => {
-  try {
-    courses.value = await getCourses();
-    if (courses.value.some(course => String(course.id) === requested)) fields.courseId = requested;
-    status.value = courses.value.length ? '' : 'Список курсов пока пуст.';
-  } catch { status.value = 'Не удалось загрузить курсы. Проверьте сервер и обновите страницу.'; }
+  await catalog.load();
+  if (catalog.getById(requested)) fields.courseId = requested;
+  status.value = courses.value.length ? '' : 'Список курсов пока пуст.';
 });
 
 async function submit() {
@@ -42,12 +47,12 @@ async function submit() {
   busy.value = true;
   status.value = 'Отправляем заявку…';
   try {
-    await createEnrollment({ ...fields });
+    await schedule.enrollCourse({ ...fields });
     const courseId = fields.courseId;
     Object.assign(fields, initialFields, { courseId });
     attempted.value = false;
     saved.value = true;
-    status.value = 'Заявка сохранена. Запись доступна в разделе «Моё расписание».';
+    await router.push({ name: 'home', query: { enrolled: '1' } });
   } catch { status.value = 'Не удалось отправить заявку. Проверьте сервер и повторите попытку.'; }
   finally { busy.value = false; }
 }

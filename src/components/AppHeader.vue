@@ -1,30 +1,31 @@
 <script setup>
-defineProps({ page: { type: String, required: true }, checkout: { type: String, required: true }, totals: { type: Object, default: null } });
+import { useRoute } from 'vue-router';
+import { storeToRefs } from 'pinia';
+import { useScheduleStore } from '../stores/collection.js';
+const { count, totalPrice, totalHours } = storeToRefs(useScheduleStore());
+const route = useRoute();
 const links = [
-  ['index.html', 'Главная'], ['catalog.html', 'Каталог курсов'],
-  ['detail.html', 'О курсе'], ['collection.html', 'Моё расписание'],
-  ['checkout.html', 'Запись на курс']
+  ['home', 'Главная'], ['catalog', 'Каталог курсов'],
+  ['collection', 'Моё расписание'], ['checkout', 'Запись на курс']
 ];
 </script>
 <template>
   <header class="page__header site-header">
     <div class="site-header__inner">
-      <a class="site-header__brand" href="index.html">EduPlatform</a>
+      <RouterLink class="site-header__brand" to="/">EduPlatform</RouterLink>
       <nav class="site-header__nav site-nav" aria-label="Главная навигация">
         <ul class="site-nav__list">
-          <li v-for="[href, label] in links" :key="href" class="site-nav__item">
-            <a class="site-nav__link" :class="{ 'site-nav__link_active': href === page }"
-               :href="href === 'checkout.html' ? checkout : href"
-               :aria-current="href === page ? 'page' : undefined">{{ label }}</a>
+          <li v-for="[name, label] in links" :key="name" class="site-nav__item">
+            <RouterLink class="site-nav__link" active-class="" exact-active-class="" :class="{ 'site-nav__link_active': route.name === name }" :to="{ name }">{{ label }}</RouterLink>
           </li>
         </ul>
       </nav>
-      <a class="site-header__profile" :href="checkout">Записаться</a>
+      <RouterLink class="site-header__profile" to="/checkout">Записаться</RouterLink>
     </div>
-      <p v-if="totals" class="site-header__totals" id="header-favorite-totals" aria-live="polite">
-      <span>Избранное <strong>{{ totals.count }}</strong></span>
-      <span>{{ totals.price.toLocaleString('ru-RU') }} ₽</span>
-      <span>{{ totals.hours }} ч.</span>
+      <p class="site-header__totals" id="header-favorite-totals" aria-live="polite">
+      <span>Избранное <strong>{{ count }}</strong></span>
+      <span>{{ totalPrice.toLocaleString('ru-RU') }} ₽</span>
+      <span>{{ totalHours }} ч.</span>
     </p>
   </header>
 </template>
